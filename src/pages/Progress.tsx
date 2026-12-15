@@ -2,13 +2,14 @@ import { motion } from 'framer-motion';
 import { Award, BookOpen, CalendarDays, CheckCircle2, ClipboardCheck, Flame, ListChecks, Star, Target, Trophy } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { TASKS, type Stats, type TaskRunSummary } from '../../shared/types';
-import { LEVELS, LEVEL_INFO, categoryOf, levelIndex, type CategoryId } from '../../shared/vocab';
+import { TASKS, type Stats, type TaskRunSummary } from '../types';
+import { LEVELS, LEVEL_INFO, categoryOf, levelIndex, type CategoryId } from '../data/vocabulary';
 import { Badge, Card, ErrorNote, PageHeader, Spinner, StatTile, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
+import { errorMessage } from '../utils/errors';
+import { getHistory, getStats } from '../utils/scoring';
 
 interface History {
-  lessons: { id: number; category: CategoryId; level: string; word_count: number; new_words: number; points: number; completed_at: string }[];
+  lessons: { id: string; category: CategoryId; level: string; word_count: number; new_words: number; points: number; completed_at: string }[];
   tasks: TaskRunSummary[];
   tests: { id: string; kind: string; level: string; score: number; passed: boolean; submittedAt: string }[];
 }
@@ -55,12 +56,12 @@ export default function Progress() {
   const [error, setError] = useState('');
 
   useEffect(() => {
-    Promise.all([api<Stats>('/stats'), api<History>('/history')])
-      .then(([s, h]) => {
-        setStats(s);
-        setHistory(h);
-      })
-      .catch((err) => setError(errorMessage(err)));
+    try {
+      setStats(getStats());
+      setHistory(getHistory());
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }, []);
 
   if (error) return <ErrorNote message={error} />;

@@ -1,17 +1,21 @@
-import { Lock, LogOut, Moon, Sun } from 'lucide-react';
+import { Lock, LogOut, Moon, RotateCcw, Sun, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { Settings } from '../../shared/types';
-import { LEVELS, LEVEL_INFO, levelIndex, type Level } from '../../shared/vocab';
-import { Button, Card, ErrorNote, Input, PageHeader, Segmented, Select, Toggle } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
-import { useAuth, useUser } from '../lib/auth';
-import { speak } from '../lib/speech';
-import { useTheme } from '../lib/theme';
+import type { Settings } from '../types';
+import { LEVELS, LEVEL_INFO, levelIndex, type Level } from '../data/vocabulary';
+import { Badge, Button, Card, DemoNotice, ErrorNote, Input, Modal, PageHeader, PasswordInput, Segmented, Select, Toggle } from '../components/ui';
+import { errorMessage } from '../utils/errors';
+import { useAuth, useUser } from '../context/AuthContext';
+import { useProgress } from '../context/ProgressContext';
+import { validatePassword } from '../utils/validation';
+import { speak } from '../utils/speech';
+import { useTheme } from '../hooks/useTheme';
 
 export default function Profile() {
   const user = useUser();
-  const { updateProfile, logout } = useAuth();
+  const { updateProfile, logout, changePassword: savePassword, deleteAccount } = useAuth();
+  const { resetProgress } = useProgress();
+  const [confirm, setConfirm] = useState<'reset' | 'delete' | null>(null);
   const navigate = useNavigate();
   const [theme, toggleTheme] = useTheme();
   const [name, setName] = useState(user.name);
@@ -38,7 +42,7 @@ export default function Profile() {
     setPwErr('');
     setPwMsg('');
     try {
-      await api('/me/password', { body: pw });
+      await savePassword(pw.current, pw.next);
       setPw({ current: '', next: '' });
       setPwMsg('Password updated.');
     } catch (err) {
@@ -66,7 +70,7 @@ export default function Profile() {
             }}
           >
             <Input label="Name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
-            <Input label="Email" value={user.email} disabled hint="Your email is used to log in." />
+            <Input label="Email" value={user.email} disabled hint={user.demo ? 'This is the shared demo account.' : 'Your email is used to log in.'} />
             <Button type="submit" disabled={!name.trim() || name === user.name}>
               Save profile
             </Button>
@@ -93,11 +97,19 @@ export default function Profile() {
 
           <h3 className="mt-8 mb-2 font-extrabold">Change password</h3>
           <form onSubmit={changePassword} className="space-y-3">
-            <Input type="password" label="Current password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
-            <Input type="password" label="New password" autoComplete="new-password" minLength={8} hint="At least 8 characters." value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+            <PasswordInput label="Current password" id="pw-current" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            <PasswordInput
+              label="New password"
+              id="pw-next"
+              autoComplete="new-password"
+              hint="At least 6 characters, with a letter and a number."
+              error={pw.next ? validatePassword(pw.next) : ''}
+              value={pw.next}
+              onChange={(e) => setPw({ ...pw, next: e.target.value })}
+            />
             {pwErr && <ErrorNote message={pwErr} />}
             {pwMsg && <p className="text-sm font-bold text-matcha">{pwMsg}</p>}
-            <Button type="submit" variant="secondary" disabled={!pw.current || pw.next.length < 8}>
+            <Button type="submit" variant="secondary" disabled={!pw.current || !!validatePassword(pw.next)}>
               Update password
             </Button>
           </form>
@@ -149,17 +161,84 @@ export default function Profile() {
 
           <h3 className="mt-8 mb-2 font-extrabold">Session</h3>
           <Button
-            variant="danger"
+            variant="secondary"
             icon={<LogOut className="size-4" />}
-            onClick={async () => {
-              await logout();
+            onClick={() => {
+              logout();
               navigate('/');
             }}
           >
             Log out
           </Button>
         </Card>
+
+        <Card className="p-6 lg:col-span-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-lg font-extrabold">Your data</h2>
+            {user.demo && <Badge tone="kin">Demo account</Badge>}
+          </div>
+          <p className="mt-1 text-sm text-ink-2">
+            Scores, lessons, tasks, tests, streaks and preferences are saved in this browser only. There is no server or database, so clearing site data
+            also clears your progress.
+          </p>
+          <DemoNotice className="mt-4" />
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Button variant="secondary" icon={<RotateCcw className="size-4" />} onClick={() => setConfirm('reset')}>
+              Reset progress
+            </Button>
+            <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => setConfirm('delete')}>
+              Delete account
+            </Button>
+          </div>
+        </Card>
       </div>
+
+      <Modal open={confirm === 'reset'} onClose={() => setConfirm(null)} title="Reset all progress?">
+        <p className="text-ink-2">
+          This permanently clears your points, streak, completed lessons, tasks, test results and word history, and returns you to N5. Your account and
+          preferences are kept. This cannot be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirm(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            icon={<RotateCcw className="size-4" />}
+            onClick={() => {
+              resetProgress();
+              setConfirm(null);
+              setSaved('Progress reset');
+              setTimeout(() => setSaved(''), 2500);
+            }}
+          >
+            Reset progress
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal open={confirm === 'delete'} onClose={() => setConfirm(null)} title="Delete this account?">
+        <p className="text-ink-2">
+          {user.demo
+            ? 'The demo account will be wiped and recreated fresh, and you will be logged out. This cannot be undone.'
+            : 'Your account and all of its progress will be removed from this browser, and you will be logged out. This cannot be undone.'}
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setConfirm(null)}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            icon={<Trash2 className="size-4" />}
+            onClick={() => {
+              deleteAccount();
+              navigate('/');
+            }}
+          >
+            Delete account
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

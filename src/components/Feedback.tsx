@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, RotateCcw, XCircle } from 'lucide-react';
-import type { Solution } from '../../shared/types';
+import type { Solution } from '../types';
 import { AudioButton } from './QuestionView';
 import { Button, Card, cx } from './ui';
 

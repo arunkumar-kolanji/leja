@@ -1,4 +1,5 @@
 node_modules
-# dist
-data/*.db*
-.env
+dist
+*.local
+# Leftover SQLite files from the old server version
+data/

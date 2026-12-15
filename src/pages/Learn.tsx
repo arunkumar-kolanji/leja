@@ -2,14 +2,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, ChevronLeft, Eye, Flag, Lock, Settings2, Volume2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { LessonSummary, Settings, TestSession, WordProgress } from '../../shared/types';
-import { CATEGORIES, LEVELS, LEVEL_INFO, WORDS, levelIndex, type Category, type Level, type Word } from '../../shared/vocab';
+import type { LessonSummary, Settings, WordProgress } from '../types';
+import { CATEGORIES, LEVELS, LEVEL_INFO, WORDS, levelIndex, type Category, type Level, type Word } from '../data/vocabulary';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { TaskSummary } from '../components/TaskPanel';
 import { Badge, Button, Card, ErrorNote, Modal, PageHeader, ProgressBar, Segmented, Select, Spinner, Toggle, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
-import { useAuth, useUser } from '../lib/auth';
-import { speak } from '../lib/speech';
+import { errorMessage } from '../utils/errors';
+import { completeLesson, getNextLesson, markWord, recordWordView } from '../utils/lessons';
+import { getWordProgress } from '../utils/scoring';
+import { createTest } from '../utils/testEngine';
+import { useAuth, useUser } from '../context/AuthContext';
+import { speak } from '../utils/speech';
 
 function LessonSettings({ settings, onChange }: { settings: Settings; onChange: (s: Partial<Settings>) => void }) {
   return (
@@ -64,7 +67,7 @@ function WordCard({ word, settings, revealed, onReveal }: { word: Word; settings
 
 export default function Learn() {
   const user = useUser();
-  const { updateProfile, setTotals } = useAuth();
+  const { updateProfile } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const taskRunId = params.get('task');
@@ -84,9 +87,7 @@ export default function Learn() {
   const settings = user.settings;
 
   const loadProgress = useCallback(() => {
-    api<WordProgress[]>('/words/progress')
-      .then((rows) => setProgress(new Map(rows.map((r) => [r.wordId, r]))))
-      .catch(() => {});
+    setProgress(new Map(getWordProgress().map((r) => [r.wordId, r])));
   }, []);
   useEffect(loadProgress, [loadProgress]);
 
@@ -95,7 +96,7 @@ export default function Learn() {
       setLoading(true);
       setError('');
       try {
-        const res = await api<{ words: Word[]; review: boolean }>(`/lessons/next?category=${category.id}&level=${lv}${size ? `&size=${size}` : ''}`);
+        const res = getNextLesson(category.id, lv, size);
         if (!res.words.length) throw new Error('No words in this category at this level yet.');
         viewed.current = new Set();
         setViewedCount(0);
@@ -135,7 +136,11 @@ export default function Learn() {
     if (!viewed.current.has(word.id)) {
       viewed.current.add(word.id);
       setViewedCount(viewed.current.size);
-      api('/lessons/view', { body: { wordId: word.id } }).catch(() => {});
+      try {
+        recordWordView(word.id);
+      } catch (err) {
+        setError(errorMessage(err));
+      }
     }
     if (settings.playAudio && settings.autoPlay) speak(word.kana, settings.speechRate);
   }, [word, settings.playAudio, settings.autoPlay, settings.speechRate]);
@@ -155,7 +160,11 @@ export default function Learn() {
     const current = progress.get(word.id)?.status;
     const next = current === status ? 'seen' : status;
     setProgress((m) => new Map(m).set(word.id, { wordId: word.id, views: 1, correct: 0, incorrect: 0, ...m.get(word.id), status: next }));
-    api('/lessons/mark', { body: { wordId: word.id, status: next } }).catch((err) => setError(errorMessage(err)));
+    try {
+      markWord(word.id, next);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }
 
   async function complete() {
@@ -163,9 +172,8 @@ export default function Learn() {
     setCompleting(true);
     setError('');
     try {
-      const res = await api<LessonSummary>('/lessons/complete', { body: { wordIds: lesson.words.map((w) => w.id), taskRunId: taskRunId ?? undefined } });
+      const res = completeLesson(lesson.words.map((w) => w.id), taskRunId);
       setSummary(res);
-      setTotals(res.totals);
       loadProgress();
     } catch (err) {
       setError(errorMessage(err));
@@ -178,7 +186,7 @@ export default function Learn() {
     if (!lesson) return;
     setStartingTest(true);
     try {
-      const t = await api<TestSession>('/tests', { body: { kind: 'lesson', wordIds: lesson.words.map((w) => w.id) } });
+      const t = createTest({ kind: 'lesson', wordIds: lesson.words.map((w) => w.id) });
       navigate(`/tests/${t.id}`);
     } catch (err) {
       setError(errorMessage(err));

@@ -2,12 +2,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, Check, Compass, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import type { TestResult, TestSession } from '../../shared/types';
-import { ThemeButton } from '../components/Layout';
+import type { TestResult, TestSession } from '../types';
+import { ThemeButton } from '../layouts/AppLayout';
 import { AnswerInput, QuestionPrompt } from '../components/QuestionView';
 import { Button, Card, ErrorNote, Logo, ProgressBar, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
-import { useAuth, useUser } from '../lib/auth';
+import { errorMessage } from '../utils/errors';
+import { createTest, submitTest } from '../utils/testEngine';
+import { useAuth, useUser } from '../context/AuthContext';
 
 function Choice({ selected, onClick, icon, title, text }: { selected: boolean; onClick: () => void; icon: React.ReactNode; title: string; text: string }) {
   return (
@@ -35,7 +36,7 @@ function Placement({ onDone }: { onDone: (r: TestResult) => void }) {
   async function start() {
     setBusy(true);
     try {
-      setSession(await api<TestSession>('/tests', { body: { kind: 'placement' } }));
+      setSession(createTest({ kind: 'placement' }));
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -54,7 +55,7 @@ function Placement({ onDone }: { onDone: (r: TestResult) => void }) {
     }
     setBusy(true);
     try {
-      onDone(await api<TestResult>(`/tests/${session.id}/submit`, { body: { answers: next } }));
+      onDone(submitTest(session.id, next));
     } catch (err) {
       setError(errorMessage(err));
       setBusy(false);

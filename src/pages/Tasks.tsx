@@ -2,9 +2,10 @@ import { motion } from 'framer-motion';
 import { BookOpen, CheckCircle2, ClipboardCheck, Clock, Flame, Gift, ListChecks, Mic, PenTool, Play, Spline, Star, Target, Trophy } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { TASKS, type TaskKey, type TaskRunSummary, type TaskStatus } from '../../shared/types';
+import { TASKS, type TaskKey, type TaskRunSummary, type TaskStatus } from '../types';
 import { Badge, Button, Card, ErrorNote, Modal, PageHeader, ProgressBar, Spinner, StatTile, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
+import { errorMessage } from '../utils/errors';
+import { getTasksOverview, startTask } from '../utils/taskEngine';
 
 const ICON: Record<TaskKey, typeof BookOpen> = { learn: BookOpen, spell: Spline, write: PenTool, speak: Mic, quiz: ClipboardCheck };
 
@@ -27,16 +28,18 @@ export default function Tasks() {
 
   const load = useCallback(() => {
     setError('');
-    api<TasksData>('/tasks')
-      .then(setData)
-      .catch((err) => setError(errorMessage(err)));
+    try {
+      setData(getTasksOverview());
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }, []);
   useEffect(load, [load]);
 
   async function start(t: TaskStatus) {
     setStarting(true);
     try {
-      const res = await api<{ run: TaskRunSummary; testId?: string }>(`/tasks/${t.key}/start`, { body: {} });
+      const res = startTask(t.key);
       if (t.key === 'quiz' && res.testId) navigate(`/tests/${res.testId}`);
       else navigate(`/${t.section}?task=${res.run.id}`);
     } catch (err) {

@@ -1,5 +1,5 @@
-import type { Difficulty } from '../../shared/types';
-import { CATEGORIES, type CategoryId } from '../../shared/vocab';
+import type { Difficulty } from '../types';
+import { CATEGORIES, type CategoryId } from '../data/vocabulary';
 import { Select } from './ui';
 
 export function PracticeControls({

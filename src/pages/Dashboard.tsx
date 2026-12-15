@@ -2,13 +2,16 @@ import { motion } from 'framer-motion';
 import { ArrowRight, BookOpen, CheckCircle2, Flame, Sparkles, Star, Target, Trophy } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { Stats, TaskStatus, TestSession, WordProgress } from '../../shared/types';
-import { CATEGORIES, LEVEL_INFO, WORDS } from '../../shared/vocab';
+import type { TaskStatus, WordProgress } from '../types';
+import { CATEGORIES, LEVEL_INFO, WORDS } from '../data/vocabulary';
 import { CategoryIcon } from '../components/CategoryIcon';
-import { SECTIONS } from '../components/Layout';
+import { SECTIONS } from '../layouts/AppLayout';
 import { Badge, Button, Card, ProgressBar, ProgressRing, Spinner, StatTile } from '../components/ui';
-import { api } from '../lib/api';
-import { useUser } from '../lib/auth';
+import { useUser } from '../context/AuthContext';
+import { useProgress } from '../context/ProgressContext';
+import { getWordProgress, postponeLevelTest } from '../utils/scoring';
+import { getTaskStatuses } from '../utils/taskEngine';
+import { createTest } from '../utils/testEngine';
 import { ReadyPrompt } from './Tests';
 
 const SECTION_TEXT: Record<string, string> = {
@@ -30,18 +33,16 @@ function greeting() {
 export default function Dashboard() {
   const user = useUser();
   const navigate = useNavigate();
-  const [stats, setStats] = useState<Stats | null>(null);
+  const { stats } = useProgress();
   const [tasks, setTasks] = useState<TaskStatus[]>([]);
   const [progress, setProgress] = useState<WordProgress[]>([]);
   const [busy, setBusy] = useState(false);
   const g = greeting();
 
-  const load = () => {
-    api<Stats>('/stats').then(setStats).catch(() => {});
-    api<{ tasks: TaskStatus[] }>('/tasks').then((d) => setTasks(d.tasks)).catch(() => {});
-    api<WordProgress[]>('/words/progress').then(setProgress).catch(() => {});
-  };
-  useEffect(load, []);
+  useEffect(() => {
+    setTasks(getTaskStatuses());
+    setProgress(getWordProgress());
+  }, [stats]);
 
   // Recommend the first category at the learner's level that still has unstudied words.
   const recommended = useMemo(() => {
@@ -57,7 +58,7 @@ export default function Dashboard() {
   async function startLevelTest() {
     setBusy(true);
     try {
-      const t = await api<TestSession>('/tests', { body: { kind: 'level', level: user.unlockedLevel, questions: 20 } });
+      const t = createTest({ kind: 'level', level: user.unlockedLevel, questions: 20 });
       navigate(`/tests/${t.id}`);
     } catch {
       setBusy(false);
@@ -87,7 +88,7 @@ export default function Dashboard() {
         <ReadyPrompt
           onStart={startLevelTest}
           busy={busy}
-          onLater={() => api('/tests/postpone', { body: {} }).then(load).catch(() => {})}
+          onLater={postponeLevelTest}
         />
       )}
 

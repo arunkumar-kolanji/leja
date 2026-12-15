@@ -2,9 +2,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowRight, BookOpen, ClipboardCheck, Flame, ListChecks, Mic, PenTool, Spline, Trophy, Volume2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ThemeButton } from '../components/Layout';
+import { ThemeButton } from '../layouts/AppLayout';
 import { Button, Card, Logo } from '../components/ui';
-import { speak } from '../lib/speech';
+import { speak } from '../utils/speech';
 
 const DEMO = [
   { ja: 'ありがとう', romaji: 'arigatou', en: 'Thank you' },

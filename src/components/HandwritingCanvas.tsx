@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import type { HandwritingCell } from '../../shared/types';
+import type { HandwritingCell } from '../types';
 import { cx } from './ui';
 
 /** Ink is stored in a normalised 0–1000 space per cell, so it survives resizes. */

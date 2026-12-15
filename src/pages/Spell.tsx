@@ -1,16 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Difficulty, Mode } from '../../shared/types';
-import type { CategoryId } from '../../shared/vocab';
+import type { Difficulty, Mode } from '../types';
+import type { CategoryId } from '../data/vocabulary';
 import { Feedback, SessionStats } from '../components/Feedback';
 import { PracticeControls } from '../components/PracticeControls';
 import { AnswerInput, QuestionPrompt } from '../components/QuestionView';
 import { TaskProgress, TaskSummary } from '../components/TaskPanel';
 import { Button, Card, ErrorNote, PageHeader, Spinner, cx } from '../components/ui';
-import { useUser } from '../lib/auth';
-import { speak } from '../lib/speech';
-import { usePractice } from '../lib/usePractice';
+import { useUser } from '../context/AuthContext';
+import { speak } from '../utils/speech';
+import { usePractice } from '../hooks/usePractice';
 
 const MODES: { value: Mode | 'mixed'; label: string; jp: string; desc: string }[] = [
   { value: 'mixed', label: 'Mixed', jp: '混合', desc: 'A bit of everything' },

@@ -1,11 +1,13 @@
 import { Award, Clock, GraduationCap, Lock, Play, RotateCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { PASS_PERCENT, TEST_LENGTHS, type Stats, type TestSession } from '../../shared/types';
-import { LEVELS, LEVEL_INFO, levelIndex, type Level } from '../../shared/vocab';
+import { PASS_PERCENT, TEST_LENGTHS, type Stats } from '../types';
+import { LEVELS, LEVEL_INFO, levelIndex, type Level } from '../data/vocabulary';
 import { Badge, Button, Card, ErrorNote, PageHeader, Segmented, Spinner, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
-import { useUser } from '../lib/auth';
+import { errorMessage } from '../utils/errors';
+import { postponeLevelTest } from '../utils/scoring';
+import { createTest, getTestsOverview } from '../utils/testEngine';
+import { useUser } from '../context/AuthContext';
 
 interface Overview {
   readiness: Stats['levelReadiness'];
@@ -52,9 +54,11 @@ export default function Tests() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(() => {
-    api<Overview>('/tests/overview')
-      .then(setData)
-      .catch((err) => setError(errorMessage(err)));
+    try {
+      setData(getTestsOverview());
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }, []);
   useEffect(load, [load]);
 
@@ -62,7 +66,7 @@ export default function Tests() {
     setBusy(true);
     setError('');
     try {
-      const t = await api<TestSession>('/tests', { body: { kind: 'level', level: lv, questions } });
+      const t = createTest({ kind: 'level', level: lv, questions });
       navigate(`/tests/${t.id}`);
     } catch (err) {
       setError(errorMessage(err));
@@ -71,7 +75,7 @@ export default function Tests() {
   }
 
   async function postpone() {
-    await api('/tests/postpone', { body: {} }).catch(() => {});
+    postponeLevelTest();
     load();
   }
 

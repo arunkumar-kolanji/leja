@@ -1,8 +1,8 @@
 import { Volume2 } from 'lucide-react';
 import { useEffect, useRef } from 'react';
-import type { PublicQuestion, Solution } from '../../shared/types';
-import { categoryOf } from '../../shared/vocab';
-import { speak } from '../lib/speech';
+import type { PublicQuestion, Solution } from '../types';
+import { categoryOf } from '../data/vocabulary';
+import { speak } from '../utils/speech';
 import { KanaInput } from './KanaInput';
 import { Badge, Button, cx } from './ui';
 

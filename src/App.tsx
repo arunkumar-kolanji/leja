@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { useAuth } from './lib/auth';
-import { AppLayout } from './components/Layout';
+import { useAuth } from './context/AuthContext';
+import { AppLayout } from './layouts/AppLayout';
 import { Spinner } from './components/ui';
 import Welcome from './pages/Welcome';
 import AuthPage from './pages/Auth';

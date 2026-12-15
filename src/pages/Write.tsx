@@ -2,16 +2,16 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Eraser, Info, RotateCcw, Send, Undo2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Difficulty, HandwritingResult } from '../../shared/types';
-import type { CategoryId } from '../../shared/vocab';
+import type { Difficulty, HandwritingResult } from '../types';
+import type { CategoryId } from '../data/vocabulary';
 import { SessionStats } from '../components/Feedback';
 import { HandwritingCanvas, INK_SIZE, type HandwritingHandle } from '../components/HandwritingCanvas';
 import { PracticeControls } from '../components/PracticeControls';
 import { AudioButton, QuestionPrompt } from '../components/QuestionView';
 import { TaskProgress, TaskSummary } from '../components/TaskPanel';
 import { Badge, Button, Card, ErrorNote, PageHeader, ProgressBar, Spinner, cx } from '../components/ui';
-import { useUser } from '../lib/auth';
-import { usePractice } from '../lib/usePractice';
+import { useUser } from '../context/AuthContext';
+import { usePractice } from '../hooks/usePractice';
 
 function ResultPanel({ r, rate, onRetry, onNext }: { r: HandwritingResult; rate: number; onRetry: () => void; onNext?: () => void }) {
   const wrong = r.cells.filter((c) => c.status === 'incorrect' || c.status === 'missing');

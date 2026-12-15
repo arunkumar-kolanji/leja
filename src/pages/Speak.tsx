@@ -2,16 +2,16 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Ear, Keyboard, Mic, MicOff, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import type { Difficulty, Mode } from '../../shared/types';
-import type { CategoryId } from '../../shared/vocab';
+import type { Difficulty, Mode } from '../types';
+import type { CategoryId } from '../data/vocabulary';
 import { Feedback, SessionStats } from '../components/Feedback';
 import { PracticeControls } from '../components/PracticeControls';
 import { AnswerInput, AudioButton, QuestionPrompt, decodeAudio } from '../components/QuestionView';
 import { TaskProgress, TaskSummary } from '../components/TaskPanel';
 import { Badge, Button, Card, ErrorNote, PageHeader, ProgressBar, Segmented, Spinner, cx } from '../components/ui';
-import { useUser } from '../lib/auth';
-import { recognitionSupported, speak, useJapaneseVoice, useSpeechRecognition } from '../lib/speech';
-import { usePractice } from '../lib/usePractice';
+import { useUser } from '../context/AuthContext';
+import { recognitionSupported, speak, useJapaneseVoice, useSpeechRecognition } from '../utils/speech';
+import { usePractice } from '../hooks/usePractice';
 
 type Tab = 'say' | 'type' | 'listen';
 

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Loader2, X } from 'lucide-react';
-import { forwardRef, useEffect, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Eye, EyeOff, Loader2, ShieldAlert, X } from 'lucide-react';
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react';
 
 export function cx(...parts: (string | false | null | undefined)[]) {
   return parts.filter(Boolean).join(' ');
@@ -66,27 +66,81 @@ export function Badge({ tone = 'neutral', children, className }: { tone?: 'neutr
   return <span className={cx('inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold', tones[tone], className)}>{children}</span>;
 }
 
-export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }>(function Input(
-  { label, hint, className, id, ...rest },
-  ref,
-) {
+type InputProps = InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: ReactNode; error?: string; trailing?: ReactNode };
+
+export const Input = forwardRef<HTMLInputElement, InputProps>(function Input({ label, hint, error, trailing, className, id, ...rest }, ref) {
   const inputId = id ?? rest.name;
+  const msgId = inputId ? `${inputId}-msg` : undefined;
   return (
-    <label className="block" htmlFor={inputId}>
-      {label && <span className="mb-1.5 block text-sm font-semibold text-ink-2">{label}</span>}
-      <input
-        ref={ref}
-        id={inputId}
-        className={cx(
-          'h-12 w-full rounded-xl border border-line bg-surface px-4 text-[15px] text-ink outline-none transition placeholder:text-muted focus:border-ai focus:ring-4 focus:ring-ai/15',
-          className,
-        )}
-        {...rest}
-      />
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </label>
+    <div>
+      <label className="block" htmlFor={inputId}>
+        {label && <span className="mb-1.5 block text-sm font-semibold text-ink-2">{label}</span>}
+        <span className="relative block">
+          <input
+            ref={ref}
+            id={inputId}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || hint ? msgId : undefined}
+            className={cx(
+              'h-12 w-full rounded-xl border bg-surface px-4 text-[15px] text-ink outline-none transition placeholder:text-muted focus:ring-4',
+              error ? 'border-err focus:border-err focus:ring-err/15' : 'border-line focus:border-ai focus:ring-ai/15',
+              trailing ? 'pr-12' : '',
+              className,
+            )}
+            {...rest}
+          />
+          {trailing && <span className="absolute inset-y-0 right-1.5 flex items-center">{trailing}</span>}
+        </span>
+      </label>
+      {error ? (
+        <span id={msgId} role="alert" className="mt-1 block text-xs font-semibold text-err">
+          {error}
+        </span>
+      ) : (
+        hint && (
+          <span id={msgId} className="mt-1 block text-xs text-muted">
+            {hint}
+          </span>
+        )
+      )}
+    </div>
   );
 });
+
+/** Password field with a show / hide toggle. */
+export const PasswordInput = forwardRef<HTMLInputElement, Omit<InputProps, 'type' | 'trailing'>>(function PasswordInput(props, ref) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Input
+      ref={ref}
+      {...props}
+      type={visible ? 'text' : 'password'}
+      trailing={
+        <button
+          type="button"
+          onClick={() => setVisible((v) => !v)}
+          className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-surface-2 hover:text-ink"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-pressed={visible}
+        >
+          {visible ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+        </button>
+      }
+    />
+  );
+});
+
+/** Banner that marks the login as a browser-only demo. */
+export function DemoNotice({ className }: { className?: string }) {
+  return (
+    <div role="note" className={cx('flex gap-2.5 rounded-xl border border-kin/30 bg-kin-soft px-3.5 py-2.5 text-[13px] leading-snug text-ink-2', className)}>
+      <ShieldAlert className="mt-0.5 size-4 shrink-0 text-kin" />
+      <span>
+        <b className="text-ink">Demo authentication.</b> Accounts and progress are stored only in this browser (LocalStorage). This is not secure — don't use a real password.
+      </span>
+    </div>
+  );
+}
 
 export function Toggle({ checked, onChange, label, description }: { checked: boolean; onChange: (v: boolean) => void; label: string; description?: string }) {
   return (

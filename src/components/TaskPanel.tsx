@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { CheckCircle2, ListChecks, Trophy, XCircle } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { TASKS, type TaskRunSummary } from '../../shared/types';
+import { TASKS, type TaskRunSummary } from '../types';
 import { Button, Card, ProgressBar, cx } from './ui';
 
 export function TaskProgress({ run, onFinish, finishing }: { run: TaskRunSummary | null; onFinish: () => void; finishing?: boolean }) {

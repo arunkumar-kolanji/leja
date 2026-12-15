@@ -2,11 +2,12 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Send, TrendingDown, TrendingUp, Trophy, Unlock, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import type { TestResult, TestSession } from '../../shared/types';
+import type { TestResult, TestSession } from '../types';
 import { AnswerInput, QuestionPrompt, modeName } from '../components/QuestionView';
 import { Badge, Button, Card, ErrorNote, Modal, ProgressBar, ProgressRing, Spinner, cx } from '../components/ui';
-import { api, errorMessage } from '../lib/api';
-import { useAuth, useUser } from '../lib/auth';
+import { errorMessage } from '../utils/errors';
+import { createTest, getTestSession, saveTestAnswers, submitTest } from '../utils/testEngine';
+import { useUser } from '../context/AuthContext';
 import { fmtTime } from './Tests';
 
 const KIND_TITLE: Record<string, string> = { level: 'Level Test', lesson: 'Lesson Test', quiz: 'Vocabulary Quiz', placement: 'Placement Check' };
@@ -175,8 +176,7 @@ export function TestRunner({ session, onDone }: { session: TestSession; onDone: 
     submittedRef.current = true;
     setSubmitting(true);
     try {
-      const r = await api<TestResult>(`/tests/${session.id}/submit`, { body: { answers: answersRef.current } });
-      onDone(r);
+      onDone(submitTest(session.id, answersRef.current));
     } catch (err) {
       submittedRef.current = false;
       setError(errorMessage(err));
@@ -201,7 +201,12 @@ export function TestRunner({ session, onDone }: { session: TestSession; onDone: 
   // Autosave answers so a reload doesn't lose progress.
   useEffect(() => {
     const t = setTimeout(() => {
-      if (!submittedRef.current) api(`/tests/${session.id}/answers`, { method: 'PUT', body: { answers } }).catch(() => {});
+      if (submittedRef.current) return;
+      try {
+        saveTestAnswers(session.id, answers);
+      } catch {
+        /* time is up — the countdown submits what was saved */
+      }
     }, 700);
     return () => clearTimeout(t);
   }, [answers, session.id]);
@@ -318,7 +323,6 @@ export function TestRunner({ session, onDone }: { session: TestSession; onDone: 
 export default function TestTake() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { refreshStats, refreshUser } = useAuth();
   const [session, setSession] = useState<TestSession | null>(null);
   const [result, setResult] = useState<TestResult | null>(null);
   const [error, setError] = useState('');
@@ -327,29 +331,27 @@ export default function TestTake() {
   useEffect(() => {
     setSession(null);
     setResult(null);
-    api<TestSession | { result: TestResult }>(`/tests/${id}`)
-      .then((d) => ('result' in d ? setResult(d.result) : setSession(d)))
-      .catch((err) => setError(errorMessage(err)));
+    setError('');
+    try {
+      const d = getTestSession(id ?? '');
+      if ('result' in d) setResult(d.result);
+      else setSession(d);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
   }, [id]);
 
-  const onDone = useCallback(
-    (r: TestResult) => {
-      setResult(r);
-      window.scrollTo(0, 0);
-      refreshStats();
-      if (r.levelUnlocked) refreshUser();
-    },
-    [refreshStats, refreshUser],
-  );
+  const onDone = useCallback((r: TestResult) => {
+    setResult(r);
+    window.scrollTo(0, 0);
+  }, []);
 
   async function retake() {
     if (!result) return;
     if (result.kind === 'quiz') return navigate('/tasks');
     setRetaking(true);
     try {
-      const t = await api<TestSession>('/tests', {
-        body: { kind: result.retake.kind, level: result.retake.level, questions: result.retake.questions, wordIds: result.retake.wordIds },
-      });
+      const t = createTest({ kind: result.retake.kind, level: result.retake.level, questions: result.retake.questions, wordIds: result.retake.wordIds });
       navigate(`/tests/${t.id}`);
     } catch (err) {
       setError(errorMessage(err));
