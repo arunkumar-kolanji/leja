@@ -1,0 +1,35 @@
+/** Basic kanji. Line format: "kana|kanji|meaning[;alt meaning...]|JLPT level" */
+export const KANJI_RAW = `
+ひ|日|sun;day|N5
+つき|月|moon;month|N5
+ひ|火|fire|N5
+みず|水|water|N5
+き|木|tree;wood|N5
+かね|金|gold;money|N5
+つち|土|soil;earth;ground|N5
+やま|山|mountain|N5
+かわ|川|river|N5
+ひと|人|person;people|N5
+くち|口|mouth|N5
+め|目|eye|N5
+て|手|hand|N5
+みみ|耳|ear|N5
+あし|足|foot;leg|N5
+うえ|上|up;above;top|N5
+した|下|down;below;under|N5
+なか|中|inside;middle;center|N5
+ほん|本|book|N5
+いえ|家|house;home|N5
+あめ|雨|rain|N5
+そら|空|sky|N5
+はな|花|flower|N5
+おとこ|男|man;male|N5
+おんな|女|woman;female|N5
+いま|今|now|N5
+ねん|年|year|N5
+がっこう|学校|school|N5
+せんせい|先生|teacher|N5
+ともだち|友達|friend|N5
+こころ|心|heart;mind|N4
+うみ|海|sea;ocean|N4
+`;
