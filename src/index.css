@@ -1,0 +1,138 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* LeJa design tokens — washi paper, sumi ink, shu (vermilion) and ai (indigo). */
+:root {
+  --paper: #f7f2ea;
+  --paper-2: #efe7da;
+  --surface: #fffdf9;
+  --surface-2: #f9f4ec;
+  --ink: #1d1b19;
+  --ink-2: #4a4540;
+  --muted: #8a8279;
+  --line: #e6ddcf;
+  --shu: #c8402a;
+  --shu-soft: #f9e3dc;
+  --ai: #2f4a7a;
+  --ai-soft: #e2e8f3;
+  --matcha: #4f7d35;
+  --matcha-soft: #e4efda;
+  --kin: #b8862b;
+  --kin-soft: #f6ecd3;
+  --err: #b3261e;
+  --err-soft: #f8e1df;
+  --shadow: 0 1px 2px rgb(60 40 20 / 0.06), 0 8px 24px -12px rgb(60 40 20 / 0.18);
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #121318;
+  --paper-2: #181a21;
+  --surface: #1b1d25;
+  --surface-2: #22252f;
+  --ink: #f1ece4;
+  --ink-2: #c9c2b8;
+  --muted: #8f8a84;
+  --line: #2e313c;
+  --shu: #ec6a50;
+  --shu-soft: #3a211d;
+  --ai: #8fa9dc;
+  --ai-soft: #1f2a40;
+  --matcha: #8cc06a;
+  --matcha-soft: #1e2b18;
+  --kin: #e2b45a;
+  --kin-soft: #352b17;
+  --err: #f2766b;
+  --err-soft: #3b1d1b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 30px -14px rgb(0 0 0 / 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Manrope', 'Zen Maru Gothic', ui-sans-serif, system-ui, sans-serif;
+  --font-jp: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', 'Noto Sans JP', 'Yu Gothic', sans-serif;
+  --font-mincho: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
+
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-shu: var(--shu);
+  --color-shu-soft: var(--shu-soft);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-matcha: var(--matcha);
+  --color-matcha-soft: var(--matcha-soft);
+  --color-kin: var(--kin);
+  --color-kin-soft: var(--kin-soft);
+  --color-err: var(--err);
+  --color-err-soft: var(--err-soft);
+  --shadow-card: var(--shadow);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+:lang(ja),
+.jp {
+  font-family: var(--font-jp);
+}
+
+::selection {
+  background: var(--shu-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ai);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Seigaiha (wave) pattern used as a subtle texture. */
+.bg-seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23c8402a' stroke-opacity='0.09' stroke-width='1'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M-6 12a6 6 0 0 1 12 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0M42 12a6 6 0 0 1 12 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+.dark .bg-seigaiha {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24' viewBox='0 0 48 24'%3E%3Cg fill='none' stroke='%23ec6a50' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M0 24a24 24 0 0 1 48 0M6 24a18 18 0 0 1 36 0M12 24a12 12 0 0 1 24 0M18 24a6 6 0 0 1 12 0'/%3E%3Cpath d='M-24 12a24 24 0 0 1 48 0M-18 12a18 18 0 0 1 36 0M-12 12a12 12 0 0 1 24 0M-6 12a6 6 0 0 1 12 0M24 12a24 24 0 0 1 48 0M30 12a18 18 0 0 1 36 0M36 12a12 12 0 0 1 24 0M42 12a6 6 0 0 1 12 0'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* Genkō-yōshi style guide lines for handwriting cells. */
+.writing-cell {
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px), var(--line) calc(50% + 0.5px), transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), var(--line) calc(50% - 0.5px), var(--line) calc(50% + 0.5px), transparent calc(50% + 0.5px));
+  touch-action: none;
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

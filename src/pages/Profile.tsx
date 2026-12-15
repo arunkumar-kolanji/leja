@@ -1,0 +1,165 @@
+import { Lock, LogOut, Moon, Sun } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
+import type { Settings } from '../../shared/types';
+import { LEVELS, LEVEL_INFO, levelIndex, type Level } from '../../shared/vocab';
+import { Button, Card, ErrorNote, Input, PageHeader, Segmented, Select, Toggle } from '../components/ui';
+import { api, errorMessage } from '../lib/api';
+import { useAuth, useUser } from '../lib/auth';
+import { speak } from '../lib/speech';
+import { useTheme } from '../lib/theme';
+
+export default function Profile() {
+  const user = useUser();
+  const { updateProfile, logout } = useAuth();
+  const navigate = useNavigate();
+  const [theme, toggleTheme] = useTheme();
+  const [name, setName] = useState(user.name);
+  const [saved, setSaved] = useState('');
+  const [error, setError] = useState('');
+  const [pw, setPw] = useState({ current: '', next: '' });
+  const [pwMsg, setPwMsg] = useState('');
+  const [pwErr, setPwErr] = useState('');
+
+  async function save(patch: Parameters<typeof updateProfile>[0], msg = 'Saved') {
+    setError('');
+    try {
+      await updateProfile(patch);
+      setSaved(msg);
+      setTimeout(() => setSaved(''), 1800);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+  const setting = (s: Partial<Settings>) => save({ settings: s });
+
+  async function changePassword(e: FormEvent) {
+    e.preventDefault();
+    setPwErr('');
+    setPwMsg('');
+    try {
+      await api('/me/password', { body: pw });
+      setPw({ current: '', next: '' });
+      setPwMsg('Password updated.');
+    } catch (err) {
+      setPwErr(errorMessage(err));
+    }
+  }
+
+  const s = user.settings;
+  return (
+    <div>
+      <PageHeader jp="プロフィール" title="Profile & Settings" subtitle="Update your details, level and learning preferences." actions={saved && <span className="text-sm font-bold text-matcha">✓ {saved}</span>} />
+      {error && (
+        <div className="mb-4">
+          <ErrorNote message={error} />
+        </div>
+      )}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card className="p-6">
+          <h2 className="mb-4 text-lg font-extrabold">Profile</h2>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              save({ name }, 'Profile updated');
+            }}
+          >
+            <Input label="Name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+            <Input label="Email" value={user.email} disabled hint="Your email is used to log in." />
+            <Button type="submit" disabled={!name.trim() || name === user.name}>
+              Save profile
+            </Button>
+          </form>
+
+          <h3 className="mt-8 mb-2 font-extrabold">Japanese level</h3>
+          <Segmented
+            value={user.level}
+            onChange={(l: Level) => save({ level: l }, `Level set to ${l}`)}
+            options={LEVELS.map((l) => ({
+              value: l,
+              disabled: levelIndex(l) > levelIndex(user.unlockedLevel),
+              label: (
+                <>
+                  {levelIndex(l) > levelIndex(user.unlockedLevel) && <Lock className="size-3" />}
+                  {l}
+                </>
+              ),
+            }))}
+          />
+          <p className="mt-2 text-sm text-ink-2">
+            Studying <b>{user.level}</b> ({LEVEL_INFO[user.level].name}). Highest unlocked: <b>{user.unlockedLevel}</b>. Pass a level test to unlock the next level.
+          </p>
+
+          <h3 className="mt-8 mb-2 font-extrabold">Change password</h3>
+          <form onSubmit={changePassword} className="space-y-3">
+            <Input type="password" label="Current password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+            <Input type="password" label="New password" autoComplete="new-password" minLength={8} hint="At least 8 characters." value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+            {pwErr && <ErrorNote message={pwErr} />}
+            {pwMsg && <p className="text-sm font-bold text-matcha">{pwMsg}</p>}
+            <Button type="submit" variant="secondary" disabled={!pw.current || pw.next.length < 8}>
+              Update password
+            </Button>
+          </form>
+        </Card>
+
+        <Card className="p-6">
+          <h2 className="mb-2 text-lg font-extrabold">Learning preferences</h2>
+          <div className="divide-y divide-line">
+            <Toggle label="Show Romaji" description="Show Latin-letter readings" checked={s.showRomaji} onChange={(v) => setting({ showRomaji: v })} />
+            <Toggle label="Show English meaning" checked={s.showEnglish} onChange={(v) => setting({ showEnglish: v })} />
+            <Toggle label="Play Japanese pronunciation" checked={s.playAudio} onChange={(v) => setting({ playAudio: v })} />
+            <Toggle label="Auto-play pronunciation" checked={s.autoPlay} onChange={(v) => setting({ autoPlay: v })} />
+            <Toggle label="Romaji → kana typing" description="Convert romaji to kana as you type answers" checked={s.romajiInput} onChange={(v) => setting({ romajiInput: v })} />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <Select label="Difficulty" value={s.difficulty} onChange={(v) => setting({ difficulty: v as Settings['difficulty'] })}>
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </Select>
+            <Select label="Words per lesson" value={String(s.wordsPerLesson)} onChange={(v) => setting({ wordsPerLesson: Number(v) })}>
+              {[5, 8, 10, 12, 15, 20].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </Select>
+            <Select label="Daily target" value={String(s.dailyTarget)} onChange={(v) => setting({ dailyTarget: Number(v) })}>
+              {[50, 100, 150, 200, 300].map((n) => (
+                <option key={n} value={n}>
+                  {n} points
+                </option>
+              ))}
+            </Select>
+            <Select label="Speech speed" value={String(s.speechRate)} onChange={(v) => setting({ speechRate: Number(v) })}>
+              <option value="0.6">Slow</option>
+              <option value="0.85">Normal</option>
+              <option value="1">Natural</option>
+            </Select>
+          </div>
+          <Button variant="ghost" size="sm" className="mt-3" onClick={() => speak('こんにちは、よろしくおねがいします', s.speechRate)}>
+            Test the voice
+          </Button>
+
+          <h3 className="mt-8 mb-2 font-extrabold">Appearance</h3>
+          <Button variant="secondary" icon={theme === 'dark' ? <Sun className="size-4" /> : <Moon className="size-4" />} onClick={toggleTheme}>
+            Switch to {theme === 'dark' ? 'light' : 'dark'} theme
+          </Button>
+
+          <h3 className="mt-8 mb-2 font-extrabold">Session</h3>
+          <Button
+            variant="danger"
+            icon={<LogOut className="size-4" />}
+            onClick={async () => {
+              await logout();
+              navigate('/');
+            }}
+          >
+            Log out
+          </Button>
+        </Card>
+      </div>
+    </div>
+  );
+}
